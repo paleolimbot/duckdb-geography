@@ -181,3 +181,30 @@ query I
 SELECT s2_num_points('GEOMETRYCOLLECTION EMPTY');
 ----
 0
+
+# Empty line components must not contribute vertices, including in collections.
+query I
+SELECT s2_num_points(wkt::GEOGRAPHY)
+FROM (VALUES
+  ('LINESTRING EMPTY'),
+  ('MULTILINESTRING EMPTY'),
+  ('MULTILINESTRING (EMPTY)'),
+  ('MULTILINESTRING (EMPTY, EMPTY)'),
+  ('MULTILINESTRING (EMPTY, (0 0, 1 1), EMPTY, (2 2, 3 3, 4 4))'),
+  ('GEOMETRYCOLLECTION (POINT (5 6), LINESTRING EMPTY, MULTILINESTRING (EMPTY, (0 0, 1 1)))'),
+  (NULL)
+) t(wkt);
+----
+0
+0
+0
+0
+5
+3
+NULL
+
+# A single-vertex line still has one vertex even though it has no edges.
+query I
+SELECT s2_num_points(s2_geogfromtext_novalidate('MULTILINESTRING (EMPTY, (0 0))'));
+----
+1

@@ -394,8 +394,13 @@ SELECT s2_num_points(s2_data_country('Canada'));
     UnaryExecutor::Execute<string_t, int32_t>(
         source, result, count, [&](string_t geog_str) {
           const auto& geography = reader.Read(geog_str);
-          return geography.points()->num_edges() + geography.lines()->num_edges() +
-                 geography.lines()->num_chains() + geography.polygons()->num_edges();
+          int32_t num_points =
+              geography.points()->num_edges() + geography.polygons()->num_edges();
+          geography.lines()->geom().VisitChains([&](s2geography::GeoArrowChain chain) {
+            num_points += static_cast<int32_t>(chain.size());
+            return true;
+          });
+          return num_points;
         });
   }
 };
